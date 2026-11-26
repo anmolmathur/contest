@@ -4,7 +4,7 @@ import {
   TOKEN_TTL_MINUTES,
   constantTimeDummy,
 } from "@/lib/auth/password-reset";
-import { sendMail } from "@/lib/notifications/email";
+import { sendMail, emailDeliveryConfigured } from "@/lib/notifications/email";
 import { passwordResetTemplate } from "@/lib/notifications/templates";
 import { platformBaseUrl } from "@/lib/urls";
 import { resolveHostToSlug } from "@/lib/tenant-resolver";
@@ -38,6 +38,21 @@ export async function POST(req: NextRequest) {
     email = body.email.trim().toLowerCase();
   } catch {
     return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+  }
+
+  // With no mail server configured nothing can reach any inbox. Say so for
+  // every address alike (so it reveals nothing about which are registered)
+  // instead of claiming a link was sent.
+  if (process.env.NODE_ENV === "production" && !emailDeliveryConfigured()) {
+    console.error("[forgot-password] refused: SMTP_HOST is not set, reset emails cannot be delivered");
+    return NextResponse.json(
+      {
+        error:
+          "Password reset emails are unavailable right now. Sign in with Google if you have a company account, or ask the organisers to reset your password.",
+        code: "email_unavailable",
+      },
+      { status: 503 },
+    );
   }
 
   // Generic success message we always send back. Do NOT vary this by code path.
