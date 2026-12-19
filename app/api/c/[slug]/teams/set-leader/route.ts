@@ -45,12 +45,18 @@ export async function POST(
     // Check if user is a judge/admin (can set leader for any team)
     const isJudge = await canJudgeContest(session.user.id, contest.id, session.user.email ?? undefined);
 
-    // If not a judge/admin, verify the requesting user is a member of the team
+    // Otherwise only the team's creator or current leader may hand leadership over
     if (!isJudge) {
       const requestingContestUser = await getContestUser(session.user.id, contest.id);
       if (!(await isOnTeam(requestingContestUser, teamId))) {
         return NextResponse.json(
           { error: "You must be a team member to set the leader" },
+          { status: 403 }
+        );
+      }
+      if (team.createdBy !== session.user.id && team.leaderId !== session.user.id) {
+        return NextResponse.json(
+          { error: "Only the team leader, creator or an organiser can change the leader" },
           { status: 403 }
         );
       }

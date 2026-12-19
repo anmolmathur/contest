@@ -532,6 +532,9 @@ export default function DashboardPage() {
 
     if (!team) return;
 
+    const name = teamMembers.find((m) => m.id === userId)?.name || "this member";
+    if (!confirm(`Make ${name} the team leader?`)) return;
+
     try {
       const res = await fetch("/api/teams/set-leader", {
         method: "POST",
@@ -851,7 +854,8 @@ export default function DashboardPage() {
                           <p className="text-xs text-gray-500">{member.email}</p>
                         </div>
                         <div className="flex items-center gap-2">
-                          {member.id !== team.leaderId && (
+                          {(team.createdBy === session?.user?.id || team.leaderId === session?.user?.id) &&
+                           member.id !== team.leaderId && (
                             <Button
                               onClick={() => handleSetLeader(member.id)}
                               variant="ghost"

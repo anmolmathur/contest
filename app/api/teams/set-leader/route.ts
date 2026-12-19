@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
       throw new LegacyAuthError(403, "Team is not in your contest");
     }
 
-    // Requester must be on the team (via contest_users) or a judge/admin.
+    // Requester must be the team's creator or current leader, or a judge/admin.
     if (!az.isJudge) {
       const requester = await db.query.contestUsers.findFirst({
         where: and(
@@ -33,6 +33,12 @@ export async function POST(req: NextRequest) {
       if (!requester || requester.teamId !== teamId) {
         return NextResponse.json(
           { error: "You must be a team member to set the leader" },
+          { status: 403 }
+        );
+      }
+      if (team.createdBy !== az.userId && team.leaderId !== az.userId) {
+        return NextResponse.json(
+          { error: "Only the team leader, creator or an organiser can change the leader" },
           { status: 403 }
         );
       }

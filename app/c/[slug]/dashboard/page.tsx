@@ -271,6 +271,8 @@ export default function ContestDashboardPage() {
   // Organisers (contest + platform admins) can manage any team they're on,
   // even after submissions or the registration deadline — the API allows it.
   const canManageTeam = isCreator || isAdmin;
+  // Same rule as POST /teams/set-leader
+  const canSetLeader = canManageTeam || (!!team?.leaderId && team.leaderId === session?.user?.id);
 
   // Team roles the contest defines (e.g. Team Lead, Finance, Presenter)
   const roleOptions = (contest.roleConfig ?? []).filter((r) => r.role && r.role.trim());
@@ -715,6 +717,9 @@ export default function ContestDashboardPage() {
     setSuccess("");
 
     if (!team) return;
+
+    const name = teamMembers.find((m) => m.id === userId)?.name || "this member";
+    if (!confirm(`Make ${name} the team leader?`)) return;
 
     try {
       const res = await fetch(`${apiBase}/teams/set-leader`, {
@@ -1662,7 +1667,7 @@ export default function ContestDashboardPage() {
                           )}
                         </div>
                         <div className="flex items-center gap-1">
-                          {member.id !== team.leaderId && (
+                          {canSetLeader && member.id !== team.leaderId && (
                             <Button
                               onClick={() => handleSetLeader(member.id)}
                               variant="ghost"
